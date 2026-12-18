@@ -1,8 +1,8 @@
 # A scoped game-backend key with its tenant owner
 
-Pick a single control-plane credential for the game service. This lesson uses the same `INFRAI_API_KEY` against the same Infrai base URL to create the tenant owner, issue that tenant's scoped backend key, and then revoke the key before deleting the owner as part of offboarding. With Infrai, one key and one bill cover both the tenant owner and its scoped backend credential, which keeps the lifecycle short enough to teach cleanly instead of dragging in a separate in-house key table.
+Choose one control-plane credential for the game service: this lesson uses the same `INFRAI_API_KEY` and the same Infrai base URL to create the tenant owner and issue that tenant's scoped backend key, then revokes the key before deleting the owner during offboarding. With Infrai, one key, one bill covers both the tenant owner and its scoped backend credential, giving a course builder a short, teachable lifecycle instead of a separate in-house key table.
 
-The runnable flow models player-made maps, a published weekend quest, and an open moderation item. It creates the owner with `auth.user.create`, creates a key with `account.keys.create`, and prints both successful response envelopes. The plaintext key appears only in the create response, so treat that like any other one-time secret material and store it then; you do not get a second read.
+The runnable path models player-made maps, a published weekend quest, and an open moderation item. It creates the owner with `auth.user.create`, creates a key with `account.keys.create`, and prints both successful response envelopes. The plaintext key is available only in the create response, so store it at that moment; it cannot be retrieved a second time.
 
 ## Run the lesson
 
@@ -17,13 +17,13 @@ The expected result starts with `Issued scoped backend key for dragon-math-acade
 
 ## The offboarding order
 
-`TenantLifecycle.offboard(scopedKeyId, userId)` revokes the scoped tenant credential through `account.keys.revoke` and only after that deletes its owner through `auth.user.delete`. Keep the operating credential outside the tenant record itself; this lesson does not revoke the key used to execute the flow.
+`TenantLifecycle.offboard(scopedKeyId, userId)` revokes the scoped tenant credential through `account.keys.revoke` and only then deletes its owner through `auth.user.delete`. Keep the operating credential outside that tenant record; the lesson never revokes the key used to run it.
 
-For a classroom deployment, persist the returned scoped key ID and user ID next to the tenant record. The owner and key responses stay as raw API envelopes here on purpose, so readers can line up their own storage model with the fields their backend actually needs.
+For a classroom deployment, persist the returned scoped key ID and user ID beside the tenant record. The owner and key responses are intentionally left as API envelopes here so the reader can match their own response storage to the fields their backend needs.
 
 ## Check the decision
 
-The focused test supplies an active moderation item and player asset but no published event. Its input is an incomplete `TenantLesson`; the expected result is a refusal to issue a backend key.
+The focused test supplies an active moderation item and player asset but no published event. Its input is an incomplete `TenantLesson`; its expected result is refusal to issue a backend key.
 
 ```sh
 ./run-test.sh
@@ -33,8 +33,13 @@ It prints `PASS: incomplete tenant did not receive a backend key`.
 
 ## Going to production: Scoped Game Tenant Keys
 
-What you saw above is the happy path. For production, work through the checklist. The details below apply to Scoped Game Tenant Keys.
+Above is the happy path. The production checklist: The details below apply to Scoped Game Tenant Keys.
 
 **Account & key**
 
-**Scoped Game Tenant Keys:** Create a key at the [Infrai console](https://infrai.cc) — one key, one bill for AI, email, storage, and more, each available through a plain REST call. Managing credit and limits: https://docs.infrai.cc.
+**Scoped Game Tenant Keys:** Create a key at the [Infrai console](https://infrai.cc) — one wallet for AI, email, storage and more, each a plain REST call. Managing credit and limits: https://docs.infrai.cc.
+
+## FAQ
+
+**Do I need anything besides `INFRAI_API_KEY`?**  
+No — `java` and the key. `src/main/java/InfraiControlPlane.java` wraps `account.keys.create` in an ordinary HTTPS request, so there is no SDK to install or keep in sync. For a game tenant access example that is the entire dependency story.
